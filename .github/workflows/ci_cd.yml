@@ -112,12 +112,94 @@ jobs:
           ARM_USE_OIDC: "true"
         run: terraform plan -input=false -out=tfplan
 
+      - name: Export Terraform plan for Infracost
+        run: terraform show -json tfplan > tfplan.json
+
+      - name: Setup Infracost
+        uses: infracost/actions/setup@v3
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+
+      - name: Generate Infracost report
+        env:
+          INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
+        run: infracost breakdown --path tfplan.json --format html --out-file infracost-report.html
+
+      - name: Upload Infracost report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: infracost-report
+          path: infracost-report.html
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload Terraform plan
         uses: actions/upload-artifact@v4
         with:
           name: terraform-plan
           path: tfplan
           if-no-files-found: error
+
+  pipeline-report:
+    if: always()
+    runs-on: ubuntu-latest
+    needs: [gitleaks, terrascan, trivy, tfsec, tflint, terraform-plan]
+    steps:
+      - name: Download Infracost report
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: infracost-report
+
+      - name: Prepare report attachment
+        shell: bash
+        run: |
+          if [ -f infracost-report.html ]; then
+            exit 0
+          fi
+          printf 'Infracost report was not generated. Check the Terraform plan and Infracost job logs.\n' > infracost-report.html
+
+      - name: Read SMTP configuration
+        id: smtp
+        env:
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: |
+          echo "configured=false" >> "$GITHUB_OUTPUT"
+          if [ -n "$SMTP_USERNAME" ] && [ -n "$SMTP_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Send pipeline report email
+        if: steps.smtp.outputs.configured == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "Terraform pipeline security and cost report - ${{ github.repository }}"
+          to: vishal.sarinadps@gmail.com
+          from: ${{ secrets.SMTP_USERNAME }}
+          attachments: infracost-report.html
+          body: |
+            Terraform pipeline report
+
+            Repository: ${{ github.repository }}
+            Branch: ${{ github.ref_name }}
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            Security scan statuses:
+            Gitleaks: ${{ needs.gitleaks.result }}
+            Terrascan: ${{ needs.terrascan.result }}
+            Trivy: ${{ needs.trivy.result }}
+            tfsec: ${{ needs.tfsec.result }}
+            TFLint: ${{ needs.tflint.result }}
+            Terraform plan: ${{ needs.terraform-plan.result }}
+
+            The Infracost HTML report is attached when generated.
 
   terraform-approval:
     runs-on: ubuntu-latest
