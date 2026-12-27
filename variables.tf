@@ -22,12 +22,6 @@ variable "admin_username" {
   default     = "azureuser"
 }
 
-variable "admin_password" {
-  description = "Administrator password for the Linux virtual machines."
-  type        = string
-  sensitive   = true
-}
-
 variable "allowed_ssh_cidr" {
   description = "CIDR allowed to access SSH. Set to a specific VPN or bastion subnet."
   type        = string

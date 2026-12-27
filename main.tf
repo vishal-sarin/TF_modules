@@ -58,6 +58,16 @@ resource "azurerm_subnet_network_security_group_association" "this" {
   network_security_group_id = azurerm_network_security_group.this[each.key].id
 }
 
+resource "random_password" "vm_admin" {
+  length           = 24
+  special          = true
+  override_special = "_%@"
+  min_upper        = 1
+  min_lower        = 1
+  min_numeric      = 1
+  min_special      = 1
+}
+
 resource "azurerm_public_ip" "this" {
   for_each = local.environments
 
@@ -97,7 +107,7 @@ resource "azurerm_linux_virtual_machine" "this" {
   size                            = var.vm_size
   computer_name                   = "vm-${each.key}"
   admin_username                  = var.admin_username
-  admin_password                  = var.admin_password
+  admin_password                  = random_password.vm_admin.result
   disable_password_authentication = false
 
   os_disk {

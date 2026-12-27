@@ -86,7 +86,6 @@ stages:
                 export ARM_CLIENT_SECRET=$servicePrincipalKey
                 export ARM_TENANT_ID=$tenantId
                 export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
-                export TF_VAR_admin_password='$(TF_ADMIN_PASSWORD)'
 
                 terraform init \
                   -backend-config="resource_group_name=$(TFSTATE_RESOURCE_GROUP)" \
@@ -94,7 +93,10 @@ stages:
                   -backend-config="container_name=$(TFSTATE_CONTAINER)" \
                   -backend-config="key=dev.terraform.tfstate"
 
-                terraform plan -input=false
+                terraform plan -input=false -out=tfplan
+          - publish: tfplan
+            artifact: terraform-plan
+            displayName: Publish Terraform plan
 
   - stage: CD
     displayName: Deploy with approval
@@ -112,8 +114,10 @@ stages:
                 - task: TerraformInstaller@1
                   inputs:
                     terraformVersion: latest
+                - download: current
+                  artifact: terraform-plan
                 - task: AzureCLI@2
-                  displayName: Terraform plan and apply
+                  displayName: Apply approved Terraform plan
                   inputs:
                     azureSubscription: $(AZURE_SERVICE_CONNECTION)
                     scriptType: bash
@@ -124,7 +128,6 @@ stages:
                       export ARM_CLIENT_SECRET=$servicePrincipalKey
                       export ARM_TENANT_ID=$tenantId
                       export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
-                      export TF_VAR_admin_password='$(TF_ADMIN_PASSWORD)'
 
                       terraform init \
                         -backend-config="resource_group_name=$(TFSTATE_RESOURCE_GROUP)" \
@@ -132,5 +135,4 @@ stages:
                         -backend-config="container_name=$(TFSTATE_CONTAINER)" \
                         -backend-config="key=dev.terraform.tfstate"
 
-                      terraform plan -input=false -out=tfplan
-                      terraform apply -input=false -auto-approve tfplan
+                      terraform apply -input=false -auto-approve "$(Pipeline.Workspace)/terraform-plan/tfplan"
