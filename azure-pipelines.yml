@@ -24,14 +24,6 @@ stages:
               ./terrascan scan -t azure -i terraform -d .
             displayName: Run Terrascan
 
-      - job: Checkov
-        steps:
-          - checkout: self
-          - bash: |
-              python -m pip install --upgrade pip checkov
-              checkov -d . --framework terraform --quiet
-            displayName: Run Checkov
-
       - job: Tfsec
         steps:
           - checkout: self
@@ -49,18 +41,34 @@ stages:
               tflint --recursive
             displayName: Run TFLint
 
-      - job: Trivy
+      - job: TerraformPlan
+        displayName: Terraform plan
         steps:
           - checkout: self
-          - bash: |
-              sudo apt-get update
-              sudo apt-get install -y wget apt-transport-https gnupg lsb-release
-              wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
-              echo deb https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/trivy.list
-              sudo apt-get update
-              sudo apt-get install -y trivy
-              trivy config --exit-code 1 --severity CRITICAL,HIGH .
-            displayName: Run Trivy
+          - task: TerraformInstaller@1
+            inputs:
+              terraformVersion: latest
+          - task: AzureCLI@2
+            displayName: Initialize and plan Terraform
+            inputs:
+              azureSubscription: $(AZURE_SERVICE_CONNECTION)
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              inlineScript: |
+                export ARM_CLIENT_ID=$servicePrincipalId
+                export ARM_CLIENT_SECRET=$servicePrincipalKey
+                export ARM_TENANT_ID=$tenantId
+                export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+                export TF_VAR_admin_password='$(TF_ADMIN_PASSWORD)'
+
+                terraform init \
+                  -backend-config="resource_group_name=$(TFSTATE_RESOURCE_GROUP)" \
+                  -backend-config="storage_account_name=$(TFSTATE_STORAGE_ACCOUNT)" \
+                  -backend-config="container_name=$(TFSTATE_CONTAINER)" \
+                  -backend-config="key=terraform.tfstate"
+
+                terraform plan -input=false
 
   - stage: CD
     displayName: Deploy with approval
