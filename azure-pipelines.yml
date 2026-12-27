@@ -77,7 +77,7 @@ stages:
                 export ARM_CLIENT_SECRET=$servicePrincipalKey
                 export ARM_TENANT_ID=$tenantId
                 export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
-                export TF_VAR_admin_password='$(TF_ADMIN_PASSWORD)'
+                export TF_VAR_ssh_public_key='$(TF_SSH_PUBLIC_KEY)'
 
                 terraform init \
                   -backend-config="resource_group_name=$(TFSTATE_RESOURCE_GROUP)" \
@@ -115,7 +115,7 @@ stages:
                       export ARM_CLIENT_SECRET=$servicePrincipalKey
                       export ARM_TENANT_ID=$tenantId
                       export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
-                      export TF_VAR_admin_password='$(TF_ADMIN_PASSWORD)'
+                      export TF_VAR_ssh_public_key='$(TF_SSH_PUBLIC_KEY)'
 
                       terraform init \
                         -backend-config="resource_group_name=$(TFSTATE_RESOURCE_GROUP)" \

@@ -46,7 +46,7 @@ resource "azurerm_network_security_group" "this" {
     protocol                   = "Tcp"
     source_port_range          = "*"
     destination_port_range     = "22"
-    source_address_prefix      = "*"
+    source_address_prefix      = var.allowed_ssh_cidr
     destination_address_prefix = "*"
   }
 }
@@ -96,8 +96,12 @@ resource "azurerm_linux_virtual_machine" "this" {
   size                            = var.vm_size
   computer_name                   = "vm-${each.key}"
   admin_username                  = var.admin_username
-  admin_password                  = var.admin_password
-  disable_password_authentication = false
+  disable_password_authentication = true
+
+  admin_ssh_key {
+    username   = var.admin_username
+    public_key = var.ssh_public_key
+  }
 
   os_disk {
     name                 = "osdisk-${each.key}"

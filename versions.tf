@@ -7,7 +7,4 @@ terraform {
       version = "~> 3.116"
     }
   }
-
-  # Configure with -backend-config values in CI/CD.
-  backend "azurerm" {}
 }

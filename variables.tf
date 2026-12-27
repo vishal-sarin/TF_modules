@@ -22,10 +22,16 @@ variable "admin_username" {
   default     = "azureuser"
 }
 
-variable "admin_password" {
-  description = "Administrator password for the Linux virtual machines."
+variable "ssh_public_key" {
+  description = "SSH public key used to authenticate to the Linux virtual machines."
   type        = string
   sensitive   = true
+}
+
+variable "allowed_ssh_cidr" {
+  description = "CIDR allowed to access SSH. Set to a specific VPN or bastion subnet."
+  type        = string
+  default     = "10.10.0.0/16"
 }
 
 variable "tags" {
