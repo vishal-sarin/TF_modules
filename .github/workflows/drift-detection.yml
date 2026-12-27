@@ -106,7 +106,7 @@ jobs:
 
           subject: "Terraform Drift Detected - ${{ github.repository }}"
 
-          to: vishal.sarinvit@gmail.com
+          to: vishal.sarinadps@gmail.com
           from: ${{ secrets.SMTP_USERNAME }}
 
           body: |
