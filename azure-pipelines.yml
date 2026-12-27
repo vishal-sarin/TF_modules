@@ -98,9 +98,26 @@ stages:
             artifact: terraform-plan
             displayName: Publish Terraform plan
 
+  - stage: Approval
+    displayName: Manual approval before apply
+    dependsOn: CI
+    condition: succeeded()
+    jobs:
+      - job: ManualApproval
+        displayName: Approve Terraform plan
+        pool: server
+        timeoutInMinutes: 4320
+        steps:
+          - task: ManualValidation@1
+            timeoutInMinutes: 1440
+            inputs:
+              notifyUsers: ''
+              instructions: 'Review the successful Terraform plan, then approve to run Terraform apply.'
+              onTimeout: 'reject'
+
   - stage: CD
     displayName: Deploy with approval
-    dependsOn: CI
+    dependsOn: Approval
     condition: succeeded()
     jobs:
       - deployment: TerraformApply

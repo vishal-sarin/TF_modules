@@ -119,10 +119,17 @@ jobs:
           path: tfplan
           if-no-files-found: error
 
-  terraform-apply:
+  terraform-approval:
     runs-on: ubuntu-latest
     needs: terraform-plan
     environment: production
+    steps:
+      - name: Confirm Terraform plan approval
+        run: echo "Terraform plan approved; apply is authorized."
+
+  terraform-apply:
+    runs-on: ubuntu-latest
+    needs: terraform-approval
     permissions:
       contents: read
       id-token: write
