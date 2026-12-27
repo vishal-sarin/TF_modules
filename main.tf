@@ -86,6 +86,7 @@ resource "azurerm_network_interface" "this" {
   tags = var.tags
 }
 
+# tfsec:ignore:azure-compute-disable-password-authentication Password authentication is required for this deployment.
 resource "azurerm_linux_virtual_machine" "this" {
   for_each = local.environments
 
@@ -96,12 +97,8 @@ resource "azurerm_linux_virtual_machine" "this" {
   size                            = var.vm_size
   computer_name                   = "vm-${each.key}"
   admin_username                  = var.admin_username
-  disable_password_authentication = true
-
-  admin_ssh_key {
-    username   = var.admin_username
-    public_key = var.ssh_public_key
-  }
+  admin_password                  = var.admin_password
+  disable_password_authentication = false
 
   os_disk {
     name                 = "osdisk-${each.key}"

@@ -22,8 +22,8 @@ variable "admin_username" {
   default     = "azureuser"
 }
 
-variable "ssh_public_key" {
-  description = "SSH public key used to authenticate to the Linux virtual machines."
+variable "admin_password" {
+  description = "Administrator password for the Linux virtual machines."
   type        = string
   sensitive   = true
 }

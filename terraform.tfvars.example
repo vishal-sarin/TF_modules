@@ -2,4 +2,4 @@ location            = "Central India"
 resource_group_name = "rg-tf-multi-env"
 vm_size             = "Standard_D2as_v4"
 admin_username      = "azureuser"
-# Supply your SSH public key at runtime, for example via TF_VAR_ssh_public_key.
+# Supply a strong password at runtime, for example via TF_VAR_admin_password.
