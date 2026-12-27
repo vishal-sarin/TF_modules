@@ -1,0 +1,5 @@
+location            = "Central India"
+resource_group_name = "rg-tf-multi-env"
+vm_size             = "Standard_D2as_v4"
+admin_username      = "azureuser"
+# Never commit a real password. Supply TF_VAR_admin_password at runtime.
