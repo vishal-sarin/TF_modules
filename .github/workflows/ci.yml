@@ -33,6 +33,19 @@ jobs:
           working_directory: .
           soft_fail: false
 
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Trivy IaC scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          format: table
+          exit-code: "1"
+          severity: "CRITICAL,HIGH"
+
   tflint:
     runs-on: ubuntu-latest
     steps:
@@ -46,6 +59,7 @@ jobs:
 
   terraform-plan:
     runs-on: ubuntu-latest
+    needs: [trivy, tfsec, tflint]
     steps:
       - uses: actions/checkout@v4
       - name: Setup Terraform
@@ -71,7 +85,7 @@ jobs:
             -backend-config="resource_group_name=${{ secrets.TFSTATE_RESOURCE_GROUP }}" \
             -backend-config="storage_account_name=${{ secrets.TFSTATE_STORAGE_ACCOUNT }}" \
             -backend-config="container_name=${{ secrets.TFSTATE_CONTAINER }}" \
-            -backend-config="key=terraform.tfstate" \
+            -backend-config="key=dev.terraform.tfstate" \
             -backend-config="subscription_id=${{ secrets.AZURE_SUBSCRIPTION_ID }}" \
             -backend-config="tenant_id=${{ secrets.AZURE_TENANT_ID }}" \
             -backend-config="client_id=${{ secrets.AZURE_CLIENT_ID }}" \

@@ -32,6 +32,19 @@ stages:
               tfsec .
             displayName: Run tfsec
 
+      - job: Trivy
+        steps:
+          - checkout: self
+          - bash: |
+              sudo apt-get update
+              sudo apt-get install -y wget apt-transport-https gnupg lsb-release
+              wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
+              echo deb https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/trivy.list
+              sudo apt-get update
+              sudo apt-get install -y trivy
+              trivy config --exit-code 1 --severity CRITICAL,HIGH .
+            displayName: Run Trivy
+
       - job: TFLint
         steps:
           - checkout: self
@@ -43,6 +56,10 @@ stages:
 
       - job: TerraformPlan
         displayName: Terraform plan
+        dependsOn:
+          - Trivy
+          - Tfsec
+          - TFLint
         steps:
           - checkout: self
           - task: TerraformInstaller@1
@@ -66,7 +83,7 @@ stages:
                   -backend-config="resource_group_name=$(TFSTATE_RESOURCE_GROUP)" \
                   -backend-config="storage_account_name=$(TFSTATE_STORAGE_ACCOUNT)" \
                   -backend-config="container_name=$(TFSTATE_CONTAINER)" \
-                  -backend-config="key=terraform.tfstate"
+                  -backend-config="key=dev.terraform.tfstate"
 
                 terraform plan -input=false
 
@@ -104,7 +121,7 @@ stages:
                         -backend-config="resource_group_name=$(TFSTATE_RESOURCE_GROUP)" \
                         -backend-config="storage_account_name=$(TFSTATE_STORAGE_ACCOUNT)" \
                         -backend-config="container_name=$(TFSTATE_CONTAINER)" \
-                        -backend-config="key=terraform.tfstate"
+                        -backend-config="key=dev.terraform.tfstate"
 
                       terraform plan -input=false -out=tfplan
                       terraform apply -input=false -auto-approve tfplan
