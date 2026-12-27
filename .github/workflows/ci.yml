@@ -83,9 +83,9 @@ jobs:
           ARM_USE_OIDC: "true"
         run: |
           terraform init \
-            -backend-config="resource_group_name=${{ secrets.TFSTATE_RESOURCE_GROUP }}" \
-            -backend-config="storage_account_name=${{ secrets.TFSTATE_STORAGE_ACCOUNT }}" \
-            -backend-config="container_name=${{ secrets.TFSTATE_CONTAINER }}" \
+            -backend-config="resource_group_name=rg-terraform-backend" \
+            -backend-config="storage_account_name=tfstate6fae0aca" \
+            -backend-config="container_name=tfstate" \
             -backend-config="key=dev.terraform.tfstate" \
             -backend-config="subscription_id=${{ secrets.AZURE_SUBSCRIPTION_ID }}" \
             -backend-config="tenant_id=${{ secrets.AZURE_TENANT_ID }}" \
